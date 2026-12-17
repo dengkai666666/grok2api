@@ -1,6 +1,6 @@
-ARG NODE_VERSION=22
-ARG GO_VERSION=1.26
-ARG ALPINE_VERSION=3.23
+ARG NODE_VERSION=22.23.4
+ARG GO_VERSION=1.26.10
+ARG ALPINE_VERSION=3.24
 
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS frontend-builder
 
@@ -29,7 +29,7 @@ ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /src/backend
-RUN apk add --no-cache ca-certificates git
+RUN apk add --no-cache 'ca-certificates>=20261020-r0' git
 
 COPY backend/go.mod backend/go.sum ./
 RUN --mount=type=cache,id=grok2api-go-mod,target=/go/pkg/mod,sharing=locked \
@@ -41,7 +41,7 @@ COPY backend/docs/docs.go ./docs/docs.go
 RUN --mount=type=cache,id=grok2api-go-mod,target=/go/pkg/mod,sharing=locked \
     --mount=type=cache,id=grok2api-go-build,target=/root/.cache/go-build,sharing=locked \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
-    go build -buildvcs=false -trimpath -ldflags="-s -w" -o /out/grok2api ./cmd/grok2api
+    go build -tags=nomsgpack -buildvcs=false -trimpath -ldflags="-s -w" -o /out/grok2api ./cmd/grok2api
 
 
 FROM alpine:${ALPINE_VERSION}
@@ -49,7 +49,7 @@ FROM alpine:${ALPINE_VERSION}
 ENV TZ=Asia/Shanghai \
     GROK2API_CONFIG_SOURCE=/run/grok2api/config.yaml
 
-RUN apk add --no-cache ca-certificates su-exec tzdata && \
+RUN apk add --no-cache 'ca-certificates>=20261020-r0' su-exec tzdata && \
     addgroup -S -g 10001 grok2api && \
     adduser -S -D -H -u 10001 -G grok2api grok2api && \
     mkdir -p /app/data /run/grok2api /var/lib/grok2api-quality-guard && \
